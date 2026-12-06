@@ -1,0 +1,23 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>حصن المسلم</title><link rel="stylesheet" href="style.css"></head><body>
+<main id="main">
+<input type="search" id="f" placeholder="ابحث في الأذكار"><div id="view">جاري التحميل...</div>
+</main>
+<script src="common.js"></script>
+<script>shell("حصن المسلم");</script>
+<script>
+
+const URL_="https://raw.githubusercontent.com/rn0x/hisn_almuslim_json/main/hisn_almuslim.json";
+getJSON(URL_).then(D=>{
+  const keys=Object.keys(D);
+  const q=new URLSearchParams(location.search),k=q.get("k");
+  if(k&&D[k]){
+    const e=D[k];
+    $("#f").style.display="none";
+    $("#view").innerHTML=`<p><a href="hisn.html">← الأقسام</a></p><h2>${esc(k)}</h2>`+[].concat(e.text||[]).map(t=>`<div class="card dhikr">${esc(t)}</div>`).join("")+([].concat(e.footnote||[]).filter(Boolean).length?`<div class="card fn">`+[].concat(e.footnote).map(esc).join("<br>")+`</div>`:"");
+    document.title=k;return;
+  }
+  const draw=t=>{$("#view").innerHTML=`<div class="grid">`+keys.filter(x=>!t||x.includes(t)||JSON.stringify(D[x].text||"").includes(t)).map(x=>`<a href="hisn.html?k=${encodeURIComponent(x)}">${esc(x)}</a>`).join("")+`</div>`};
+  draw("");$("#f").oninput=e=>draw(e.target.value.trim());
+}).catch(e=>$("#view").innerHTML="تعذر تحميل الأذكار.");
+
+</script></body></html>
