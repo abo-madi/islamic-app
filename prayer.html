@@ -1,0 +1,31 @@
+<!doctype html><html lang="ar" dir="rtl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>مواقيت الصلاة</title><link rel="stylesheet" href="style.css"></head><body>
+<main id="main">
+<div class="card"><button id="loc">📍 استخدم موقعي</button>
+<div class="muted">أو اكتب المدينة:</div><input type="text" id="city" placeholder="المدينة (مثال: Dammam)"><input type="text" id="country" placeholder="الدولة (مثال: SA)"><button id="go">عرض</button>
+<div>طريقة الحساب: <select id="m"><option value="4">أم القرى (مكة)</option><option value="5">الهيئة المصرية العامة للمساحة</option><option value="3">رابطة العالم الإسلامي</option><option value="2">أمريكا الشمالية ISNA</option><option value="1">كراتشي</option></select></div></div>
+<div id="view" class="card">اختر موقعك لعرض المواقيت.</div>
+</main>
+<script src="common.js"></script>
+<script>shell("مواقيت الصلاة");</script>
+<script>
+
+const N={Fajr:"الفجر",Sunrise:"الشروق",Dhuhr:"الظهر",Asr:"العصر",Maghrib:"المغرب",Isha:"العشاء"};
+$("#m").value=localStorage.m||"4";
+async function show(url,label){
+  $("#view").innerHTML="جاري التحميل...";
+  try{
+    const d=new Date(),ds=`${String(d.getDate()).padStart(2,"0")}-${String(d.getMonth()+1).padStart(2,"0")}-${d.getFullYear()}`;
+    const r=(await getJSON(url.replace("{D}",ds)+"&method="+$("#m").value)).data;
+    const T=r.timings,now=d.getHours()*60+d.getMinutes();
+    const mins=k=>{const[a,b]=T[k].split(" ")[0].split(":");return +a*60+ +b};
+    let nxt=Object.keys(N).find(k=>mins(k)>now);
+    $("#view").innerHTML=`<div class="muted">${label} · ${r.date.hijri.weekday.ar} ${r.date.hijri.day} ${r.date.hijri.month.ar} ${r.date.hijri.year} هـ · ${r.date.readable}</div>`+Object.keys(N).map(k=>`<div class="row ${k==nxt?"next":""}"><span>${N[k]}</span><span dir="ltr">${T[k].split(" ")[0]}</span></div>`).join("")+`<div class="muted">${nxt?"الصلاة القادمة: "+N[nxt]:"انتهت صلوات اليوم"}</div>`;
+  }catch(e){$("#view").innerHTML="تعذر جلب المواقيت. تأكد من اسم المدينة والدولة."}
+}
+function byGeo(){getPlace().then(p=>show(`https://api.aladhan.com/v1/timings/{D}?latitude=${p.lat}&longitude=${p.lon}`,"موقعك الحالي")).catch(()=>$("#view").innerHTML="تعذر تحديد الموقع. اكتب المدينة بدلا من ذلك.")}
+function byCity(){const c=$("#city").value.trim(),k=$("#country").value.trim();if(!c||!k)return;localStorage.city=c;localStorage.country=k;show(`https://api.aladhan.com/v1/timingsByCity/{D}?city=${encodeURIComponent(c)}&country=${encodeURIComponent(k)}`,c+"، "+k)}
+$("#loc").onclick=byGeo;$("#go").onclick=byCity;$("#m").onchange=()=>{localStorage.m=$("#m").value;localStorage.city?byCity():byGeo()};
+$("#city").value=localStorage.city||"";$("#country").value=localStorage.country||"";
+if(localStorage.city)byCity();else byGeo();
+
+</script></body></html>
